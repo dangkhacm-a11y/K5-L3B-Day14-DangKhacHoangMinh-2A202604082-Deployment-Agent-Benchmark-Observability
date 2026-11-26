@@ -6,7 +6,7 @@
 - Blueprint file path: `06-lab-complete/render.yaml`
 - Web service root: `06-lab-complete/`
 - Redis: Render Key Value service declared by the Blueprint
-- Public URL: _Fill in after deployment._
+- Public URL: `https://k5-l3b-day14-dangkhachoangminh.onrender.com`
 
 ## Environment variables
 
@@ -17,17 +17,17 @@ Configured by the Blueprint / Render Dashboard:
 - `RATE_LIMIT_PER_MINUTE`: `10`.
 - `DAILY_BUDGET_USD`: `1.0`.
 - `PORT`: supplied by Render and consumed by the Dockerfile command.
-- `ENVIRONMENT`: defaults to `staging` in the application when not explicitly set.
+- `ENVIRONMENT`: the application code defaults this to `development` when not explicitly set; set it to `staging` in Render if desired.
 
 ## Verification
 
-Fill in the public URL and actual HTTP codes after running the CP6 checks in `CHECKPOINTS.md`:
+CP6 public URL and observed HTTP codes:
 
 | Request | Expected | Observed |
 |---|---:|---:|
-| `GET /health` | 200 | _Pending deployment_ |
-| `GET /ready` | 200 | _Pending deployment_ |
-| `POST /ask` without API key | 401 | _Pending deployment_ |
-| `POST /ask` with API key | 200 | _Pending deployment_ |
+| `GET /health` | 200 | 200 |
+| `GET /ready` | 200 | 503 initially; 200 after Redis configuration |
+| `POST /ask` without API key | 401 | 401 |
+| `POST /ask` with API key | 200 | 200 |
 
 Screenshots: add `dashboard.png`, `running.png`, and `test.png` under `screenshots/` after deployment and verification.

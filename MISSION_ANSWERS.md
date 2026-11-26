@@ -68,7 +68,9 @@
 - Asked AI for CP3 command guidance and help interpreting my API key/JWT/rate-limit results. I ran the requests myself; observed 401, 200, ten successful requests, then 429 on requests 11 and 12.
 - Asked AI for CP4 command guidance and help interpreting health/readiness, scaling, Redis state, and SIGTERM test output. I ran the checks myself; observed `/health` and `/ready` at HTTP 200, three instances serving one session with 10 history messages, and two requests returning HTTP 200 after sending SIGTERM.
 - CP5 AI log: I asked AI to help implement the TODOs in `06-lab-complete/` for environment configuration, API key auth, Redis readiness/rate limiting/cost accounting, JSON logs, graceful shutdown, Docker/Compose, and deploy config. AI supplied and applied code edits across those files. I ran `python check_production_ready.py --static-only` with UTF-8 output enabled: all 28 static checks passed. I then ran the full checker in WSL2; it passed 43/43 checks and reported PASS 12/12. I still need to review the implementation so I can explain it myself.
-- CP6 AI log: I asked AI to prepare the Render deployment configuration and explain the Railway/Render differences and Cloud Run pipeline. AI updated the nested Render Blueprint to use `06-lab-complete/` as its root and declare a managed Key Value Redis service, and drafted `DEPLOYMENT.md`; I will verify the Blueprint in Render and fill in only values/statuses I observe.
+- CP6 AI log: I asked AI to prepare the Render deployment configuration and explain the Railway/Render differences and Cloud Run pipeline. AI updated the nested Render Blueprint to use `06-lab-complete/` as its root and declare a managed Key Value Redis service, and drafted `DEPLOYMENT.md`. I deployed the service, configured Redis, and ran the CP6 HTTP checks; observed `/health` 200, `/ready` 200 after Redis setup, `/ask` without a key 401, and `/ask` with a key 200.
+- CP7 AI log: I asked AI to continue the benchmark checkpoint. AI guided the local load/eval commands, read the generated JSON reports, added two missing knowledge-base entries to `develop/utils/mock_llm.py`, and populated `BENCHMARK_REPORT.md`. I ran the load tests and evals in WSL2; observed the final quality gate PASS at 23/23 with no regressions. I should review the code and explain how the keyword retrieval and exit-code gate work.
+- CP8 AI log: I asked AI to complete the observability checkpoint. AI fixed the production Dockerfile's Python user-site path so the non-root container could import its dependencies, ran the Compose stack, Locust headless scale and fault-injection runs, captured Grafana/Jaeger/Prometheus screenshots, and filled the CP8 report from generated CSVs and trace/log output. Observed two Prometheus alerts firing together, `promtool test rules` SUCCESS, and similar `/ask` throughput at one and three replicas. I should review the Dockerfile change, alert behavior, and measured results so I can explain them myself.
 
 ## Part 2: Docker
 
@@ -120,7 +122,8 @@ Nginx publishes ports 80 and 443 and forwards HTTP requests to the agent over th
 
 - Selected **Render Blueprint** as the deployment platform. `06-lab-complete/render.yaml` defines the Docker web service and its Render Key Value (Redis) service; the service root and Docker context point to `06-lab-complete/`.
 - `railway.toml` configures the Dockerfile builder and `/health` deployment health check. `render.yaml` describes the web service, health check, secret prompt, and managed Redis connection. Railway configures deployment behavior in TOML; Render Blueprint YAML declares connected services and environment-variable references.
-- Public deployment URL and four observed HTTP status codes: pending actual deployment.
+- Public URL: `https://k5-l3b-day14-dangkhachoangminh.onrender.com`.
+- Observed deployment checks: `GET /health` → **200**; `GET /ready` initially returned **503**, then **200** after Redis configuration; `POST /ask` without an API key → **401**; `POST /ask` with the configured API key → **200**.
 
 ### Exercise 3.3: Cloud Run pipeline
 
