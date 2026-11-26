@@ -218,7 +218,47 @@ Result: 12/12 tiêu chí đạt · 43/43 checks passed
 
 ## Part 7: Benchmark & Observability
 
-_Chưa làm. Chỉ ghi số liệu đã thu được khi chạy benchmark/eval._
+### Local benchmark (agent v2)
+
+| Concurrency | RPS | p95 | p99 | Error rate | SLO |
+|---:|---:|---:|---:|---:|---|
+| 1 | 4.12 | 221.2 ms | 1694.2 ms | 0.33% | Pass |
+| 10 | 37.03 | 222.8 ms | 1699.2 ms | 2.00% | Pass |
+| 50 | 117.54 | 291.0 ms | 1722.7 ms | 0.00% | Pass |
+| 100 | 42.14 | 5049.1 ms | 5298.8 ms | 1.00% | Fail: p95 |
+
+At concurrency 100, p95 exceeded the 500 ms SLO and throughput fell, while p99 was already high at lower concurrency due to the mock slow tail.
+
+### Tail latency (`300` requests, concurrency `20`)
+
+| `MOCK_SLOW_RATE` | Average | p95 | p99 |
+|---:|---:|---:|---:|
+| 0 | 191.6 ms | 221.7 ms | 234.0 ms |
+| 0.03 | 253.9 ms | 235.2 ms | 1708.5 ms |
+| 0.1 | 368.1 ms | 1702.7 ms | 1716.8 ms |
+
+### Quality eval (23 questions)
+
+| Version | Accuracy | Avg tokens/question | Total cost | Cost/correct answer | Quality gate |
+|---|---:|---:|---:|---:|---|
+| v1 | 1/23 (4.3%) | 57.2 | $0.000405 | $0.00040515 | Fail |
+| v2, before KB fix | 21/23 (91.3%) | 109.3 | $0.000764 | $0.00003639 | Pass at 80% |
+| v2, after KB fix | 23/23 (100%) | 114.8 | $0.000800 | $0.00003479 | Pass at 100%, no regression |
+
+I added KB entries for `security-02` (JWT vs API key) and `scaling-03` (Kubernetes HPA metrics). The final eval report was `eval_v2_fixed.json`.
+
+### Production observability and scaling
+
+Locust headless, 100 users for 2 minutes:
+
+| Agent instances | `/ask` RPS | p50 | p95 | p99 | Failures |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 59.48 | 200 ms | 280 ms | 1700 ms | 64/7069 (0.90%) |
+| 3 | 59.90 | 200 ms | 290 ms | 1700 ms | 68/7123 (0.95%) |
+
+Scaling from one to three instances barely changed throughput or p95; request pacing and mock LLM latency remained limiting factors. Fault injection fired `AgentHighErrorRate`, `AgentHighLatencyP95`, `LLMCostBurnRateHigh` (about $15.42/hour with `mock-llm-large`), and `AgentInstanceDown`. Switching to v1 caused no infrastructure alert; the version and retrieval metrics changed instead. `promtool test rules` passed.
+
+Screenshots: `screenshots/grafana-load.png`, `screenshots/jaeger-slow-trace.png`, `screenshots/jaeger-error-trace.png`, and `screenshots/prometheus-alert-firing.png`. The trace IDs and matching JSON logs are recorded in `BENCHMARK_REPORT.md`.
 
 
 
